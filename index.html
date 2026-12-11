@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Space Treadmill Elastic Band | Force–Extension Graph</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    body {
+      font-family: "Inter", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+      background-color: #f3f6f9;
+      color: #1e293b;
+    }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      opacity: 0.6;
+    }
+    .table-input {
+      width: 100%;
+      padding: 0.375rem 0.5rem;
+      border: 1px solid #cbd5e1;
+      border-radius: 0.375rem;
+      text-align: center;
+      font-size: 0.9rem;
+      background: #ffffff;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .table-input:focus {
+      outline: none;
+      border-color: #1b6ca8;
+      box-shadow: 0 0 0 2px rgba(27, 108, 168, 0.18);
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased">
+  <div class="max-w-6xl mx-auto px-4 py-6 sm:px-6 lg:px-8">
+    <!-- Header -->
+    <header class="bg-[#17354A] text-white rounded-2xl p-5 sm:p-6 shadow-md mb-6">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <p id="txt-eyebrow" class="text-xs sm:text-sm uppercase tracking-wider text-sky-200 font-medium">Data Analysis Interactive Tool</p>
+          <h1 id="txt-title" class="text-xl sm:text-2xl font-bold mt-0.5">Space Treadmill Elastic Band: Force–Extension Graph</h1>
+          <p id="txt-subtitle" class="text-sm text-slate-200 mt-1">Enter experimental data for 1 band and 2 parallel bands to plot Force (y-axis) against Extension (x-axis) in real time.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <button id="btn-lang" type="button" class="px-3.5 py-2 text-sm font-semibold rounded-lg bg-white text-[#17354A] hover:bg-sky-50 transition cursor-pointer shadow-sm">
+            中文
+          </button>
+          <button id="btn-sample" type="button" class="px-3.5 py-2 text-sm font-medium rounded-lg bg-sky-600 hover:bg-sky-500 text-white transition cursor-pointer">
+            Load Sample Data
+          </button>
+          <button id="btn-clear" type="button" class="px-3.5 py-2 text-sm font-medium rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-100 border border-slate-500 transition cursor-pointer">
+            Clear Data
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Toast notification -->
+    <div id="toast" class="hidden fixed bottom-5 right-5 z-50 bg-[#17354A] text-white text-sm px-4 py-2.5 rounded-xl shadow-lg transition-opacity duration-200"></div>
+
+    <!-- Main Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <!-- Left Panel: Data Input -->
+      <section class="lg:col-span-5 bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 flex flex-col">
+        <div class="flex items-center justify-between mb-3">
+          <h2 id="txt-sec1" class="text-base sm:text-lg font-bold text-[#17354A]">1. Experimental Data Input</h2>
+          <span class="text-xs font-medium px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">g = 9.81 N/kg</span>
+        </div>
+
+        <p id="txt-input-hint" class="text-xs text-slate-500 mb-3">
+          Entering "Total Mass (g)" automatically calculates "Force (N)". You can also edit any value directly to update the graph.
+        </p>
+
+        <div class="overflow-x-auto -mx-1 px-1">
+          <table class="w-full border-collapse text-sm">
+            <thead>
+              <tr class="bg-[#DCE8EF] text-[#17354A]">
+                <th class="py-2 px-1.5 rounded-tl-lg font-semibold text-center text-xs sm:text-sm"><span id="th-mass">Total Mass</span><br><span class="font-normal text-xs">(g)</span></th>
+                <th class="py-2 px-1.5 font-semibold text-center text-xs sm:text-sm"><span id="th-force">Force</span><br><span class="font-normal text-xs">(N)</span></th>
+                <th class="py-2 px-1.5 font-semibold text-center text-xs sm:text-sm text-[#1B6CA8]"><span id="th-ext1">1-Band Ext.</span><br><span class="font-normal text-xs">(cm)</span></th>
+                <th class="py-2 px-1.5 font-semibold text-center text-xs sm:text-sm text-[#C0392B]"><span id="th-ext2">2-Band Ext.</span><br><span class="font-normal text-xs">(cm)</span></th>
+                <th class="py-2 px-1 rounded-tr-lg w-8"></th>
+              </tr>
+            </thead>
+            <tbody id="data-tbody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+
+        <div class="mt-4 flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
+          <button id="btn-add-row" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium rounded-lg bg-[#F2F7FA] hover:bg-[#DCE8EF] text-[#17354A] border border-[#C5D8E4] transition cursor-pointer">
+            <span id="txt-add-row">+ Add Row</span>
+          </button>
+          <span id="row-count" class="text-xs text-slate-500">6 data rows</span>
+        </div>
+      </section>
+
+      <!-- Right Panel: Interactive Chart & Analysis -->
+      <section class="lg:col-span-7 flex flex-col gap-5">
+        <!-- Chart Card -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-3">
+            <h2 id="txt-sec2" class="text-base sm:text-lg font-bold text-[#17354A]">2. Force–Extension Graph</h2>
+            <div class="flex flex-wrap items-center gap-3">
+              <label class="inline-flex items-center gap-1.5 text-xs sm:text-sm text-slate-700 cursor-pointer select-none">
+                <input id="toggle-trendline" type="checkbox" checked class="w-4 h-4 accent-[#17354A] rounded cursor-pointer" />
+                <span id="txt-trendline">Show Line of Best Fit</span>
+              </label>
+              <label class="inline-flex items-center gap-1.5 text-xs sm:text-sm text-slate-700 cursor-pointer select-none">
+                <input id="toggle-seg-labels" type="checkbox" checked class="w-4 h-4 accent-[#17354A] rounded cursor-pointer" />
+                <span id="txt-seg-labels">Section Slope Labels</span>
+              </label>
+              <button id="btn-download" type="button" class="px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer">
+                Download PNG
+              </button>
+            </div>
+          </div>
+
+          <div class="relative h-72 sm:h-80 md:h-96 w-full">
+            <canvas id="forceChart"></canvas>
+          </div>
+          <p id="chart-hint" class="text-xs text-slate-500 mt-2 text-center">
+            Horizontal axis: Extension (cm); Vertical axis: Force (N). Hover over data points for exact coordinates.
+          </p>
+        </div>
+
+        <!-- Best-Fit Line Summary Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+            <p id="txt-slope1-label" class="text-xs font-semibold text-[#1B6CA8] mb-1">1-Band Best-Fit Line</p>
+            <p id="stat-eq-1" class="text-base sm:text-lg font-bold text-slate-800 font-mono">--</p>
+            <p id="stat-slope-1" class="text-xs text-slate-600 mt-1">Average Slope: --</p>
+            <p id="stat-delta-1" class="text-xs text-slate-500 mt-0.5">Force increase (+0.5 cm): --</p>
+          </div>
+          <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+            <p id="txt-slope2-label" class="text-xs font-semibold text-[#C0392B] mb-1">2-Parallel-Band Best-Fit Line</p>
+            <p id="stat-eq-2" class="text-base sm:text-lg font-bold text-slate-800 font-mono">--</p>
+            <p id="stat-slope-2" class="text-xs text-slate-600 mt-1">Average Slope: --</p>
+            <p id="stat-delta-2" class="text-xs text-slate-500 mt-0.5">Force increase (+0.5 cm): --</p>
+          </div>
+        </div>
+
+        <!-- Section-by-Section Slopes Table (Original Graph) -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 mb-3">
+            <h3 id="txt-sec3" class="text-sm sm:text-base font-bold text-[#17354A]">3. Section Slopes of Original Graph (Point-to-Point)</h3>
+            <span id="txt-sec3-formula" class="text-xs text-slate-500 font-mono">slope = ΔF / Δe (N/cm)</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full border-collapse text-xs sm:text-sm">
+              <thead>
+                <tr class="bg-slate-100 text-[#17354A]">
+                  <th id="th-seg-interval" class="py-2 px-2.5 text-left font-semibold rounded-tl-lg">Force Step (N)</th>
+                  <th id="th-seg-1" class="py-2 px-2.5 text-center font-semibold text-[#1B6CA8]">1-Band Slope (N/cm)</th>
+                  <th id="th-seg-2" class="py-2 px-2.5 text-center font-semibold text-[#C0392B] rounded-tr-lg">2-Parallel-Band Slope (N/cm)</th>
+                </tr>
+              </thead>
+              <tbody id="seg-tbody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    const G = 9.81;
+
+    const I18N = {
+      en: {
+        htmlLang: "en",
+        pageTitle: "Space Treadmill Elastic Band | Force–Extension Graph",
+        eyebrow: "Data Analysis Interactive Tool",
+        title: "Space Treadmill Elastic Band: Force–Extension Graph",
+        subtitle: "Enter experimental data for 1 band and 2 parallel bands to plot Force (y-axis) against Extension (x-axis) in real time.",
+        langBtn: "中文",
+        sampleBtn: "Load Sample Data",
+        clearBtn: "Clear Data",
+        sec1: "1. Experimental Data Input",
+        inputHint: 'Entering "Total Mass (g)" automatically calculates "Force (N)". You can also edit any value directly to update the graph.',
+        thMass: "Total Mass",
+        thForce: "Force",
+        thExt1: "1-Band Ext.",
+        thExt2: "2-Band Ext.",
+        addRow: "+ Add Row",
+        rowCount: (n) => `${n} data rows`,
+        delTitle: "Remove row",
+        sec2: "2. Force–Extension Graph",
+        trendline: "Show Line of Best Fit",
+        segLabels: "Section Slope Labels",
+        downloadBtn: "Download PNG",
+        downloadFile: "space_treadmill_force_extension_graph.png",
+        chartHint: "Horizontal axis: Extension (cm); Vertical axis: Force (N). Hover over data points for exact coordinates.",
+        slope1Label: "1-Band Best-Fit Line",
+        slope2Label: "2-Parallel-Band Best-Fit Line",
+        avgSlopeNone: "Average Slope: --",
+        avgSlopeVal: (s, r2) => `Average Slope: ${s} N/cm  (R² = ${r2})`,
+        deltaNone: "Force increase (+0.5 cm): --",
+        deltaVal: (v) => `Force increase (+0.5 cm): ~${v} N`,
+        sec3: "3. Section Slopes of Original Graph (Point-to-Point)",
+        sec3Formula: "slope = ΔF / Δe (N/cm)",
+        thSegInterval: "Force Step (N)",
+        thSeg1: "1-Band Slope (N/cm)",
+        thSeg2: "2-Parallel-Band Slope (N/cm)",
+        segEmpty: "Enter at least 2 data points to calculate section-by-section slopes.",
+        ds1: "1 Elastic Band",
+        ds2: "2 Parallel Bands",
+        ds1Fit: "1-Band Best Fit",
+        ds2Fit: "2-Band Best Fit",
+        xAxis: "Extension / cm",
+        yAxis: "Force / N",
+        tooltip: (lbl, x, y) => `${lbl}: Extension ${x} cm, Force ${y} N`,
+        toastSample: "Sample data loaded",
+        toastClear: "Data cleared — enter your measurements",
+        toastMinRows: "Keep at least 2 rows to plot the graph",
+        toastDownload: "Graph PNG downloaded",
+        toastLang: "Switched to English"
+      },
+      zh: {
+        htmlLang: "zh-Hant",
+        pageTitle: "太空跑步機彈力帶數據分析｜拉力與伸長量互動坐標圖",
+        eyebrow: "數據分析互動工具",
+        title: "太空跑步機彈力帶：拉力與伸長量關係圖",
+        subtitle: "輸入一條及兩條並聯彈力帶的實驗數據，即時繪製以伸長量為橫軸、拉力為縱軸的坐標圖並比較斜率。",
+        langBtn: "English",
+        sampleBtn: "載入示例數據",
+        clearBtn: "清空數據",
+        sec1: "1. 實驗數據輸入",
+        inputHint: "輸入「總質量 (g)」會自動計算「拉力 (N)」；你亦可直接修改各欄數值，右側坐標圖會即時更新。",
+        thMass: "總質量",
+        thForce: "拉力",
+        thExt1: "一條伸長量",
+        thExt2: "兩條伸長量",
+        addRow: "＋ 新增數據列",
+        rowCount: (n) => `共 ${n} 組數據`,
+        delTitle: "刪除此列",
+        sec2: "2. 拉力與伸長量關係圖",
+        trendline: "顯示最佳擬合直線",
+        segLabels: "顯示各段斜率標籤",
+        downloadBtn: "下載圖表 (PNG)",
+        downloadFile: "太空跑步機_拉力與伸長量關係圖.png",
+        chartHint: "橫軸為伸長量 (cm)，縱軸為拉力 (N)；將滑鼠移至數據點可查看精確座標。",
+        slope1Label: "一條彈力帶最佳擬合直線",
+        slope2Label: "兩條並聯最佳擬合直線",
+        avgSlopeNone: "平均斜率：--",
+        avgSlopeVal: (s, r2) => `平均斜率：${s} N/cm  (R² = ${r2})`,
+        deltaNone: "再伸長 0.5 cm 拉力增幅：--",
+        deltaVal: (v) => `再伸長 0.5 cm 拉力增幅：約 ${v} N`,
+        sec3: "3. 原始折線圖各區段斜率（點對點）",
+        sec3Formula: "斜率 = ΔF / Δe (N/cm)",
+        thSegInterval: "拉力區間 (N)",
+        thSeg1: "一條斜率 (N/cm)",
+        thSeg2: "兩條並聯斜率 (N/cm)",
+        segEmpty: "請輸入至少 2 組數據以計算原始折線圖各段斜率。",
+        ds1: "一條彈力帶",
+        ds2: "兩條彈力帶（並聯）",
+        ds1Fit: "一條最佳擬合直線",
+        ds2Fit: "兩條最佳擬合直線",
+        xAxis: "伸長量 / cm",
+        yAxis: "拉力 / N",
+        tooltip: (lbl, x, y) => `${lbl}：伸長量 ${x} cm，拉力 ${y} N`,
+        toastSample: "已載入課堂實測示例數據",
+        toastClear: "已清空數據，可輸入實測結果",
+        toastMinRows: "至少保留 2 列數據以便繪圖",
+        toastDownload: "已下載坐標圖 PNG",
+        toastLang: "已切換為中文"
+      }
+    };
+
+    const SAMPLE_DATA = [
+      { mass: 0, force: 0.00, ext1: 0.0, ext2: 0.0 },
+      { mass: 100, force: 0.98, ext1: 1.2, ext2: 0.5 },
+      { mass: 200, force: 1.96, ext1: 3.1, ext2: 1.4 },
+      { mass: 300, force: 2.94, ext1: 5.7, ext2: 2.4 },
+      { mass: 400, force: 3.92, ext1: 8.5, ext2: 3.4 },
+      { mass: 500, force: 4.91, ext1: 10.9, ext2: 5.3 },
+      { mass: 600, force: 5.89, ext1: 13.0, ext2: 7.0 }
+    ];
+
+    function createBlankRows(count = 6) {
+      return Array.from({ length: count }, (_, i) => ({
+        id: i + 1,
+        mass: null,
+        force: null,
+        ext1: null,
+        ext2: null
+      }));
+    }
+
+    let lang = "en";
+    let rows = createBlankRows(6);
+    let nextId = rows.length + 1;
+    let chart = null;
+    let toastTimer = null;
+    let currentSegments = { seg1: [], seg2: [] };
+
+    function t() {
+      return I18N[lang];
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.remove("hidden");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.classList.add("hidden");
+      }, 2200);
+    }
+
+    function applyLanguage() {
+      const dict = t();
+      document.documentElement.lang = dict.htmlLang;
+      document.title = dict.pageTitle;
+
+      document.getElementById("txt-eyebrow").textContent = dict.eyebrow;
+      document.getElementById("txt-title").textContent = dict.title;
+      document.getElementById("txt-subtitle").textContent = dict.subtitle;
+      document.getElementById("btn-lang").textContent = dict.langBtn;
+      document.getElementById("btn-sample").textContent = dict.sampleBtn;
+      document.getElementById("btn-clear").textContent = dict.clearBtn;
+
+      document.getElementById("txt-sec1").textContent = dict.sec1;
+      document.getElementById("txt-input-hint").textContent = dict.inputHint;
+      document.getElementById("th-mass").textContent = dict.thMass;
+      document.getElementById("th-force").textContent = dict.thForce;
+      document.getElementById("th-ext1").textContent = dict.thExt1;
+      document.getElementById("th-ext2").textContent = dict.thExt2;
+      document.getElementById("txt-add-row").textContent = dict.addRow;
+
+      document.getElementById("txt-sec2").textContent = dict.sec2;
+      document.getElementById("txt-trendline").textContent = dict.trendline;
+      document.getElementById("txt-seg-labels").textContent = dict.segLabels;
+      document.getElementById("btn-download").textContent = dict.downloadBtn;
+      document.getElementById("chart-hint").textContent = dict.chartHint;
+
+      document.getElementById("txt-slope1-label").textContent = dict.slope1Label;
+      document.getElementById("txt-slope2-label").textContent = dict.slope2Label;
+
+      document.getElementById("txt-sec3").textContent = dict.sec3;
+      document.getElementById("txt-sec3-formula").textContent = dict.sec3Formula;
+      document.getElementById("th-seg-interval").textContent = dict.thSegInterval;
+      document.getElementById("th-seg-1").textContent = dict.thSeg1;
+      document.getElementById("th-seg-2").textContent = dict.thSeg2;
+
+      renderTable();
+    }
+
+    function parseNum(val) {
+      if (val === "" || val === null || val === undefined) return null;
+      const n = Number(val);
+      return Number.isFinite(n) ? n : null;
+    }
+
+    function linearRegression(points) {
+      if (points.length < 2) return null;
+      const n = points.length;
+      let sumX = 0, sumY = 0, sumXY = 0, sumXX = 0;
+      for (const pt of points) {
+        sumX += pt.x;
+        sumY += pt.y;
+        sumXY += pt.x * pt.y;
+        sumXX += pt.x * pt.x;
+      }
+      const denom = n * sumXX - sumX * sumX;
+      if (Math.abs(denom) < 1e-9) return null;
+      const slope = (n * sumXY - sumX * sumY) / denom;
+      const intercept = (sumY - slope * sumX) / n;
+
+      const meanY = sumY / n;
+      let ssTot = 0, ssRes = 0;
+      for (const pt of points) {
+        const pred = slope * pt.x + intercept;
+        ssTot += (pt.y - meanY) ** 2;
+        ssRes += (pt.y - pred) ** 2;
+      }
+      const r2 = ssTot > 1e-12 ? Math.max(0, 1 - ssRes / ssTot) : 1;
+
+      const minX = Math.min(...points.map(p => p.x));
+      const maxX = Math.max(...points.map(p => p.x));
+      return {
+        slope,
+        intercept,
+        r2,
+        line: [
+          { x: minX, y: Math.max(0, slope * minX + intercept) },
+          { x: maxX, y: Math.max(0, slope * maxX + intercept) }
+        ]
+      };
+    }
+
+    function formatEquation(reg) {
+      const sign = reg.intercept >= 0 ? "+" : "−";
+      return `y = ${reg.slope.toFixed(2)}x ${sign} ${Math.abs(reg.intercept).toFixed(2)}`;
+    }
+
+    function computeSegments(points) {
+      const segs = [];
+      for (let i = 0; i < points.length - 1; i++) {
+        const p1 = points[i];
+        const p2 = points[i + 1];
+        const dx = p2.x - p1.x; // Δe (cm)
+        const dy = p2.y - p1.y; // ΔF (N)
+        if (Math.abs(dx) > 1e-9) {
+          segs.push({
+            key: `${p1.y.toFixed(2)}→${p2.y.toFixed(2)}`,
+            x1: p1.x,
+            y1: p1.y,
+            x2: p2.x,
+            y2: p2.y,
+            dx,
+            dy,
+            slope: dy / dx
+          });
+        }
+      }
+      return segs;
+    }
+
+    function renderSegmentTable(seg1, seg2) {
+      const dict = t();
+      const tbody = document.getElementById("seg-tbody");
+      tbody.innerHTML = "";
+
+      const map1 = new Map(seg1.map(s => [s.key, s]));
+      const map2 = new Map(seg2.map(s => [s.key, s]));
+
+      const allKeys = [];
+      const seen = new Set();
+      for (const s of [...seg1, ...seg2]) {
+        if (!seen.has(s.key)) {
+          seen.add(s.key);
+          allKeys.push({ key: s.key, y1: s.y1, y2: s.y2 });
+        }
+      }
+      allKeys.sort((a, b) => a.y1 - b.y1 || a.y2 - b.y2);
+
+      if (allKeys.length === 0) {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `<td colspan="3" class="py-3 px-2.5 text-center text-slate-400 italic">${dict.segEmpty}</td>`;
+        tbody.appendChild(tr);
+        return;
+      }
+
+      for (const item of allKeys) {
+        const s1 = map1.get(item.key);
+        const s2 = map2.get(item.key);
+        const tr = document.createElement("tr");
+        tr.className = "hover:bg-slate-50 transition-colors";
+        tr.innerHTML = `
+          <td class="py-2 px-2.5 font-medium text-slate-700 font-mono">${item.y1.toFixed(2)} → ${item.y2.toFixed(2)} N</td>
+          <td class="py-2 px-2.5 text-center">
+            ${s1 ? `<span class="font-bold text-[#1B6CA8]">${s1.slope.toFixed(2)}</span> <span class="text-[11px] text-slate-400">(Δe=${s1.dx.toFixed(1)} cm)</span>` : `<span class="text-slate-300">--</span>`}
+          </td>
+          <td class="py-2 px-2.5 text-center">
+            ${s2 ? `<span class="font-bold text-[#C0392B]">${s2.slope.toFixed(2)}</span> <span class="text-[11px] text-slate-400">(Δe=${s2.dx.toFixed(1)} cm)</span>` : `<span class="text-slate-300">--</span>`}
+          </td>
+        `;
+        tbody.appendChild(tr);
+      }
+    }
+
+    const segmentSlopePlugin = {
+      id: "segmentSlopeLabels",
+      afterDatasetsDraw(chartInstance) {
+        const showTrend = document.getElementById("toggle-trendline").checked;
+        const showLabels = document.getElementById("toggle-seg-labels").checked;
+        if (showTrend || !showLabels) return;
+
+        const { ctx, scales: { x, y } } = chartInstance;
+        const drawList = [
+          { segs: currentSegments.seg1, color: "#1B6CA8", offsetY: 14 },
+          { segs: currentSegments.seg2, color: "#C0392B", offsetY: -12 }
+        ];
+
+        ctx.save();
+        ctx.font = "600 10.5px Inter, system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+
+        for (const group of drawList) {
+          for (const seg of group.segs) {
+            const px1 = x.getPixelForValue(seg.x1);
+            const py1 = y.getPixelForValue(seg.y1);
+            const px2 = x.getPixelForValue(seg.x2);
+            const py2 = y.getPixelForValue(seg.y2);
+            const mx = (px1 + px2) / 2;
+            const my = (py1 + py2) / 2 + group.offsetY;
+
+            const label = seg.slope.toFixed(2);
+            const tw = ctx.measureText(label).width;
+            ctx.fillStyle = "rgba(255, 255, 255, 0.88)";
+            ctx.fillRect(mx - tw / 2 - 3, my - 7, tw + 6, 14);
+            ctx.fillStyle = group.color;
+            ctx.fillText(label, mx, my);
+          }
+        }
+        ctx.restore();
+      }
+    };
+
+    function renderTable() {
+      const dict = t();
+      const tbody = document.getElementById("data-tbody");
+      tbody.innerHTML = "";
+      rows.forEach((row) => {
+        const tr = document.createElement("tr");
+        tr.className = "hover:bg-slate-50 transition-colors";
+        tr.dataset.id = String(row.id);
+
+        tr.innerHTML = `
+          <td class="py-1.5 px-1">
+            <input type="number" step="any" min="0" data-field="mass" value="${row.mass === null ? "" : row.mass}" placeholder="0" class="table-input" aria-label="${dict.thMass} (g)" />
+          </td>
+          <td class="py-1.5 px-1">
+            <input type="number" step="0.01" min="0" data-field="force" value="${row.force === null ? "" : Number(row.force).toFixed(2)}" placeholder="0.00" class="table-input bg-slate-50" aria-label="${dict.thForce} (N)" />
+          </td>
+          <td class="py-1.5 px-1">
+            <input type="number" step="0.1" min="0" data-field="ext1" value="${row.ext1 === null ? "" : row.ext1}" placeholder="0.0" class="table-input" aria-label="${dict.thExt1} (cm)" />
+          </td>
+          <td class="py-1.5 px-1">
+            <input type="number" step="0.1" min="0" data-field="ext2" value="${row.ext2 === null ? "" : row.ext2}" placeholder="0.0" class="table-input" aria-label="${dict.thExt2} (cm)" />
+          </td>
+          <td class="py-1.5 px-1 text-center">
+            <button type="button" data-action="delete" title="${dict.delTitle}" class="text-slate-400 hover:text-rose-600 font-bold text-base px-1.5 py-0.5 rounded transition cursor-pointer">×</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      document.getElementById("row-count").textContent = dict.rowCount(rows.length);
+      updateChartAndStats();
+    }
+
+    function updateChartAndStats() {
+      const dict = t();
+      const pts1 = [];
+      const pts2 = [];
+
+      // X-axis = Extension (cm), Y-axis = Force (N)
+      for (const r of rows) {
+        const f = parseNum(r.force);
+        const e1 = parseNum(r.ext1);
+        const e2 = parseNum(r.ext2);
+        if (f !== null && e1 !== null) pts1.push({ x: e1, y: f });
+        if (f !== null && e2 !== null) pts2.push({ x: e2, y: f });
+      }
+
+      pts1.sort((a, b) => a.x - b.x);
+      pts2.sort((a, b) => a.x - b.x);
+
+      const seg1 = computeSegments(pts1);
+      const seg2 = computeSegments(pts2);
+      currentSegments = { seg1, seg2 };
+      renderSegmentTable(seg1, seg2);
+
+      const showTrend = document.getElementById("toggle-trendline").checked;
+      const reg1 = linearRegression(pts1);
+      const reg2 = linearRegression(pts2);
+
+      const eq1El = document.getElementById("stat-eq-1");
+      const s1El = document.getElementById("stat-slope-1");
+      const d1El = document.getElementById("stat-delta-1");
+      const eq2El = document.getElementById("stat-eq-2");
+      const s2El = document.getElementById("stat-slope-2");
+      const d2El = document.getElementById("stat-delta-2");
+
+      if (reg1 && Number.isFinite(reg1.slope)) {
+        eq1El.textContent = formatEquation(reg1);
+        s1El.textContent = dict.avgSlopeVal(reg1.slope.toFixed(2), reg1.r2.toFixed(3));
+        d1El.textContent = dict.deltaVal((reg1.slope * 0.5).toFixed(2));
+      } else {
+        eq1El.textContent = "--";
+        s1El.textContent = dict.avgSlopeNone;
+        d1El.textContent = dict.deltaNone;
+      }
+
+      if (reg2 && Number.isFinite(reg2.slope)) {
+        eq2El.textContent = formatEquation(reg2);
+        s2El.textContent = dict.avgSlopeVal(reg2.slope.toFixed(2), reg2.r2.toFixed(3));
+        d2El.textContent = dict.deltaVal((reg2.slope * 0.5).toFixed(2));
+      } else {
+        eq2El.textContent = "--";
+        s2El.textContent = dict.avgSlopeNone;
+        d2El.textContent = dict.deltaNone;
+      }
+
+      const datasets = [
+        {
+          label: dict.ds1,
+          data: pts1,
+          borderColor: "#1B6CA8",
+          backgroundColor: "#1B6CA8",
+          pointRadius: 5,
+          pointHoverRadius: 7,
+          pointStyle: "circle",
+          showLine: !showTrend,
+          borderWidth: 2,
+          tension: 0
+        },
+        {
+          label: dict.ds2,
+          data: pts2,
+          borderColor: "#C0392B",
+          backgroundColor: "#C0392B",
+          pointRadius: 5,
+          pointHoverRadius: 7,
+          pointStyle: "rect",
+          showLine: !showTrend,
+          borderWidth: 2,
+          tension: 0
+        }
+      ];
+
+      if (showTrend && reg1) {
+        datasets.push({
+          label: dict.ds1Fit,
+          data: reg1.line,
+          borderColor: "rgba(27, 108, 168, 0.75)",
+          backgroundColor: "transparent",
+          borderWidth: 2,
+          borderDash: [6, 4],
+          pointRadius: 0,
+          showLine: true,
+          tension: 0
+        });
+      }
+
+      if (showTrend && reg2) {
+        datasets.push({
+          label: dict.ds2Fit,
+          data: reg2.line,
+          borderColor: "rgba(192, 57, 43, 0.75)",
+          backgroundColor: "transparent",
+          borderWidth: 2,
+          borderDash: [6, 4],
+          pointRadius: 0,
+          showLine: true,
+          tension: 0
+        });
+      }
+
+      const allX = [...pts1.map(p => p.x), ...pts2.map(p => p.x)];
+      const allY = [...pts1.map(p => p.y), ...pts2.map(p => p.y)];
+      const suggestedMaxX = allX.length ? Math.max(10, Math.ceil(Math.max(...allX) * 1.12)) : 14;
+      const suggestedMaxY = allY.length ? Math.max(3, Math.ceil(Math.max(...allY) * 1.15 * 2) / 2) : 9.0;
+
+      const ctx = document.getElementById("forceChart").getContext("2d");
+      if (chart) {
+        chart.data.datasets = datasets;
+        chart.options.scales.x.suggestedMax = suggestedMaxX;
+        chart.options.scales.y.suggestedMax = suggestedMaxY;
+        chart.options.scales.x.title.text = dict.xAxis;
+        chart.options.scales.y.title.text = dict.yAxis;
+        chart.update();
+      } else {
+        chart = new Chart(ctx, {
+          type: "scatter",
+          data: { datasets },
+          plugins: [segmentSlopePlugin],
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            animation: { duration: 250 },
+            interaction: { mode: "nearest", intersect: false },
+            plugins: {
+              legend: {
+                position: "top",
+                labels: {
+                  usePointStyle: true,
+                  boxWidth: 10,
+                  font: { size: 12 }
+                }
+              },
+              tooltip: {
+                callbacks: {
+                  label: (context) => {
+                    const lbl = context.dataset.label || "";
+                    const xVal = context.parsed.x;
+                    const yVal = context.parsed.y;
+                    return t().tooltip(lbl, xVal.toFixed(1), yVal.toFixed(2));
+                  }
+                }
+              }
+            },
+            scales: {
+              x: {
+                type: "linear",
+                position: "bottom",
+                beginAtZero: true,
+                suggestedMax: suggestedMaxX,
+                title: {
+                  display: true,
+                  text: dict.xAxis,
+                  color: "#17354A",
+                  font: { size: 13, weight: "bold" }
+                },
+                grid: { color: "#e2e8f0" }
+              },
+              y: {
+                type: "linear",
+                beginAtZero: true,
+                suggestedMax: suggestedMaxY,
+                title: {
+                  display: true,
+                  text: dict.yAxis,
+                  color: "#17354A",
+                  font: { size: 13, weight: "bold" }
+                },
+                grid: { color: "#e2e8f0" }
+              }
+            }
+          }
+        });
+      }
+    }
+
+    document.getElementById("data-tbody").addEventListener("input", (e) => {
+      const input = e.target.closest("input");
+      if (!input) return;
+      const tr = input.closest("tr");
+      const id = Number(tr.dataset.id);
+      const field = input.dataset.field;
+      const row = rows.find(r => r.id === id);
+      if (!row) return;
+
+      const val = parseNum(input.value);
+      row[field] = val;
+
+      if (field === "mass") {
+        const forceInput = tr.querySelector('input[data-field="force"]');
+        if (val !== null) {
+          const calcForce = Number(((val / 1000) * G).toFixed(2));
+          row.force = calcForce;
+          if (forceInput) forceInput.value = calcForce.toFixed(2);
+        } else {
+          row.force = null;
+          if (forceInput) forceInput.value = "";
+        }
+      }
+
+      updateChartAndStats();
+    });
+
+    document.getElementById("data-tbody").addEventListener("click", (e) => {
+      const btn = e.target.closest('button[data-action="delete"]');
+      if (!btn) return;
+      if (rows.length <= 2) {
+        showToast(t().toastMinRows);
+        return;
+      }
+      const tr = btn.closest("tr");
+      const id = Number(tr.dataset.id);
+      rows = rows.filter(r => r.id !== id);
+      renderTable();
+    });
+
+    document.getElementById("btn-lang").addEventListener("click", () => {
+      lang = lang === "en" ? "zh" : "en";
+      applyLanguage();
+      showToast(t().toastLang);
+    });
+
+    document.getElementById("btn-add-row").addEventListener("click", () => {
+      rows.push({ id: nextId++, mass: null, force: null, ext1: null, ext2: null });
+      renderTable();
+    });
+
+    document.getElementById("btn-sample").addEventListener("click", () => {
+      rows = SAMPLE_DATA.map((d, i) => ({ id: i + 1, ...d }));
+      nextId = rows.length + 1;
+      renderTable();
+      showToast(t().toastSample);
+    });
+
+    document.getElementById("btn-clear").addEventListener("click", () => {
+      rows = createBlankRows(6);
+      nextId = 7;
+      renderTable();
+      showToast(t().toastClear);
+    });
+
+    document.getElementById("toggle-trendline").addEventListener("change", () => {
+      updateChartAndStats();
+    });
+
+    document.getElementById("toggle-seg-labels").addEventListener("change", () => {
+      updateChartAndStats();
+    });
+
+    document.getElementById("btn-download").addEventListener("click", () => {
+      if (!chart) return;
+      const srcCanvas = document.getElementById("forceChart");
+      const exportCanvas = document.createElement("canvas");
+      exportCanvas.width = srcCanvas.width;
+      exportCanvas.height = srcCanvas.height;
+      const ectx = exportCanvas.getContext("2d");
+      ectx.fillStyle = "#ffffff";
+      ectx.fillRect(0, 0, exportCanvas.width, exportCanvas.height);
+      ectx.drawImage(srcCanvas, 0, 0);
+
+      const link = document.createElement("a");
+      link.download = t().downloadFile;
+      link.href = exportCanvas.toDataURL("image/png");
+      link.click();
+      showToast(t().toastDownload);
+    });
+
+    applyLanguage();
+  </script>
+</body>
+</html>
